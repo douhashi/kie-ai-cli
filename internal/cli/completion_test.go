@@ -39,17 +39,30 @@ func TestCompletionListModel(t *testing.T) {
 func TestCompletionListCategoryAndVendor(t *testing.T) {
 	isolate(t)
 
-	for axis, want := range map[string][]string{
-		"category": {"image", "music", "video"},
-		"vendor":   nil,
+	// What to expect is read off the models themselves: kie.ai adds a category
+	// without notice, and a list kept here would fail the scheduled refresh
+	// that brings one in (#86).
+	c, err := catalog.Load("")
+	if err != nil {
+		t.Fatalf("load the embedded catalog: %v", err)
+	}
+	for axis, of := range map[string]func(catalog.Model) string{
+		"category": func(m catalog.Model) string { return m.Category },
+		"vendor":   func(m catalog.Model) string { return m.Vendor },
 	} {
 		t.Run(axis, func(t *testing.T) {
+			var want []string
+			for _, m := range c.Models {
+				want = append(want, of(m))
+			}
+			slices.Sort(want)
+			want = slices.Compact(want)
 			got := run(t, "completion", "list", axis)
 			if got.code != 0 {
 				t.Fatalf("completion list %s: code %d, stderr %q", axis, got.code, got.stderr)
 			}
 			values := lines(got.stdout)
-			if want != nil && !slices.Equal(values, want) {
+			if !slices.Equal(values, want) {
 				t.Errorf("values = %v, want %v", values, want)
 			}
 			if !slices.IsSorted(values) {

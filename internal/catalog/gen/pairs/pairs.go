@@ -26,20 +26,11 @@ var notModels = map[string]string{
 // is dropped — but only while it still states that id, so a correction on
 // kie.ai's side brings the model back without anyone editing this table.
 //
-// Two kinds end up here:
-//
-//   - Chinese pages that escaped the /cn/ filter, either through opaque ids or
-//     through a /cnmarket/ typo, and repeat an English page.
-//   - Pages whose model enum was copied from a neighbour. Their own prose and
-//     examples name a different model, so the enum cannot be trusted and no id
-//     can be derived from the page at all.
+// These are pages whose model enum was copied from a neighbour. Their own prose
+// and examples name a different model, so the enum cannot be trusted and no id
+// can be derived from the page at all. Chinese translations are not listed: the
+// generator drops them by the language they declare.
 var claimsModelID = map[string]string{
-	"38308980e0":                           "happyhorse-1-1/image-to-video",
-	"38309290e0":                           "happyhorse-1-1/text-to-video",
-	"38309489e0":                           "happyhorse-1-1/reference-to-video",
-	"41313512e0":                           "seedream/5-pro-layer-decomposition",
-	"cnmarket/pixverse/reference-to-video": "pixverse-v6/reference-to-video",
-
 	"market/qwen2/text-to-image":                "qwen2/image-edit",
 	"market/kling/v25-turbo-image-to-video-pro": "kling/v2-1-master-image-to-video",
 }

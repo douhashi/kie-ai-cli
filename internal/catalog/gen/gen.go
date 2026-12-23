@@ -19,6 +19,11 @@ import (
 	"github.com/douhashi/kie-ai-cli/internal/catalog/gen/pairs"
 )
 
+// chineseLocale is how kie.ai files the translations of its English pages. Most
+// sit under /cn/ and never get fetched, but one published without a slug is
+// listed under an opaque id that only its own tags give away (#86).
+const chineseLocale = "zh-CN"
+
 // errForeignID marks a page dropped because it states another page's model id.
 var errForeignID = errors.New("page states a model id that belongs to another page")
 
@@ -64,6 +69,9 @@ func Build(ctx context.Context, llmsText string, fetcher Fetcher) (*catalog.Cata
 		operation, ok := operations[entry.DocsPath()]
 		if !ok {
 			continue // already reported as unparsable
+		}
+		if operation.Locale == chineseLocale {
+			continue // repeats an English page
 		}
 		if !operation.ReturnsTaskID {
 			continue // synchronous: nothing to record in the ledger

@@ -26,11 +26,6 @@ func TestExcludedCoversHandPickedPages(t *testing.T) {
 }
 
 func TestClaimsForeignIDDropsOnlyTheDuplicatedID(t *testing.T) {
-	// kie.ai mis-links one Chinese page as /cnmarket/, escaping the /cn/ filter
-	// and repeating an English model.
-	if !pairs.ClaimsForeignID("cnmarket/pixverse/reference-to-video", "pixverse-v6/reference-to-video") {
-		t.Error("the duplicated Chinese page was not recognised")
-	}
 	// This page's model enum was copied from its neighbour; its own prose names
 	// kling/v2-5-turbo-image-to-video-pro.
 	if !pairs.ClaimsForeignID("market/kling/v25-turbo-image-to-video-pro", "kling/v2-1-master-image-to-video") {

@@ -29,6 +29,9 @@ type Operation struct {
 	Method  string
 	Path    string
 	Summary string
+	// Locale is the site language the page is filed under, e.g. "en" or
+	// "zh-CN", or empty when its tags do not say.
+	Locale string
 	// Description is the first prose paragraph of the operation description,
 	// collapsed to one line. Headings, admonitions and MDX cards are skipped:
 	// many pages open with one, and it says nothing about the model.
@@ -69,6 +72,7 @@ func Parse(page string) (*Operation, error) {
 		Method:      strings.ToUpper(method),
 		Path:        path,
 		Summary:     stringField(operation, "summary"),
+		Locale:      locale(operation),
 		Description: ProseLine(stringField(operation, "description")),
 	}
 	if op.QueryParams, err = queryParams(operation); err != nil {
@@ -81,6 +85,21 @@ func Parse(page string) (*Operation, error) {
 		return nil, fmt.Errorf("%s %s: 200 response: %w", op.Method, path, err)
 	}
 	return op, nil
+}
+
+// locale reads the language off the navigation tag every page carries, e.g.
+// "docs/zh-CN/Market/Image    Models/Seedream". The page's URL is no substitute:
+// a page nobody gave a slug is served under an opaque id.
+func locale(operation map[string]any) string {
+	tags, _ := operation["tags"].([]any)
+	for _, raw := range tags {
+		tag, _ := raw.(string)
+		if rest, ok := strings.CutPrefix(tag, "docs/"); ok {
+			name, _, _ := strings.Cut(rest, "/")
+			return name
+		}
+	}
+	return ""
 }
 
 // RequestProperty returns one top-level property of the request body schema.

@@ -69,6 +69,13 @@ var measured = map[modelProperty]bool{
 	// empty when type is split-stem-advanced." and created no task: that
 	// condition is left to kie.ai, per the comment above. #69, 2026-09-20.
 	{"ai-music-api/separate-vocals", "stem_name"}: false,
+	// Its page began listing image_urls as required, while describing
+	// first_frame_url as something that can be "sent on its own". An empty
+	// input had already been answered with a taskId (see
+	// measuredInputRequired), so the list over-requires and would have the CLI
+	// refuse the first_frame_url request the page offers. Not measured again
+	// since the page changed. #35, 2026-08-24; #86.
+	{"grok-imagine-video-1-5-preview", "image_urls"}: false,
 	// Both carry a default voice, which kie.ai does not fill in. With text
 	// alone the TTS answered 422 "voiceId cannot be empty", though neither its
 	// required list nor the description says so. With a dialogue item carrying
