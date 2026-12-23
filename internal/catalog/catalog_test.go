@@ -316,6 +316,7 @@ func TestCommittedCatalogAgreesWithTheMeasuredRequirements(t *testing.T) {
 		"ai-music-api/separate-vocals.stem_name",
 		"elevenlabs/text-to-dialogue-v3.voice",
 		"elevenlabs/text-to-speech-turbo-2-5.voice",
+		"grok-imagine-video-1-5-preview.image_urls",
 		"veo-3-1.prompt",
 	}
 	for _, model := range committed(t).Models {

@@ -238,3 +238,25 @@ func TestBuildRejectsDuplicateIDs(t *testing.T) {
 		t.Errorf("error = %v, want it to name the duplicated id", err)
 	}
 }
+
+// A Chinese page published without a slug is listed under an opaque id, so the
+// /cn/ filter misses it and it claims the id of the English page it repeats.
+func TestBuildDropsAChinesePageUnderAnOpaqueID(t *testing.T) {
+	seedream := "https://docs.kie.ai/market/seedream/seedream-v4-text-to-image.md"
+	opaque := "https://docs.kie.ai/46827055e0.md"
+	served := fixturePages(t)
+	served[opaque] = strings.Replace(served[seedream], "- docs/en/Market/", "- docs/zh-CN/Market/", 1)
+	if served[opaque] == served[seedream] {
+		t.Fatal("the fixture no longer carries the language tag this test rewrites")
+	}
+
+	llmsText := "## API Docs\n" +
+		"- Image Models > Seedream [Seedream 文生图](" + opaque + "): x\n" +
+		"- Image Models > Seedream [Seedream](" + seedream + "): x\n" +
+		"- [Get Task Details](https://docs.kie.ai/market/common/get-task-detail.md): x\n"
+
+	built := build(t, llmsText, served)
+	if len(built.Models) != 1 || built.Models[0].DocsURL != seedream {
+		t.Fatalf("models = %+v, want only the English page %s", built.Models, seedream)
+	}
+}

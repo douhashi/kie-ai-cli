@@ -35,7 +35,7 @@ guess either one.** A model ID has no abbreviation and no alias, and an input
 field the catalog does not list is refused before anything is sent.
 
 ```sh
-{{.Program}} model list --category image        # image, video, music
+{{.Program}} model list --category image        # image, video, music, 3d
 {{.Program}} model list --vendor seedream
 {{.Program}} model show bytedance/seedream-v4-text-to-image
 ```

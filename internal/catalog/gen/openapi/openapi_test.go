@@ -43,6 +43,9 @@ func TestParseMarketCreatePage(t *testing.T) {
 	if op.Summary != "Seedream4.0 - Text to Image" {
 		t.Errorf("summary = %q", op.Summary)
 	}
+	if op.Locale != "en" {
+		t.Errorf("locale = %q, want en", op.Locale)
+	}
 	if !op.ReturnsTaskID {
 		t.Error("ReturnsTaskID = false, want true")
 	}
