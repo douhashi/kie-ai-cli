@@ -135,24 +135,50 @@ func decodeMarket(raw json.RawMessage) (TaskState, error) {
 // marketResultURLs reads the URLs out of the document the resultJson string
 // carries.
 //
-// A result with no resultUrls is not an error: the OmniHuman models answer
-// with a resultObject instead. A resultJson that is not JSON at all is one,
-// because the alternative is recording a success that produced nothing while
-// the URLs sit unread in an answer nobody looked at again.
+// Most models list them in resultUrls. The Suno audio models list tracks in
+// data instead, and what each one produced is its audio_url: the stream and
+// the cover image beside it are other views of the track, not further results.
+//
+// A result with neither is not an error: the OmniHuman models answer with a
+// resultObject, and a lyrics task with the text. A resultJson that is not JSON
+// at all is one, because the alternative is recording a success that produced
+// nothing while the URLs sit unread in an answer nobody looked at again.
 func marketResultURLs(resultJSON string) ([]string, error) {
 	if resultJSON == "" {
 		return []string{}, nil
 	}
 	var result struct {
-		ResultURLs []string `json:"resultUrls"`
+		ResultURLs []string        `json:"resultUrls"`
+		Data       json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(resultJSON), &result); err != nil {
 		return nil, fmt.Errorf("the result is not the JSON document it is declared to be: %s", snippet([]byte(resultJSON)))
 	}
-	if result.ResultURLs == nil {
-		return []string{}, nil
+	if len(result.ResultURLs) > 0 {
+		return result.ResultURLs, nil
 	}
-	return result.ResultURLs, nil
+	return trackURLs(result.Data), nil
+}
+
+// trackURLs reads the audio_url of every track in a result's data, in order.
+//
+// What data holds depends on the model, so anything that is not a list of
+// tracks is a result with no files rather than a failure.
+func trackURLs(data json.RawMessage) []string {
+	urls := []string{}
+	var entries []json.RawMessage
+	if json.Unmarshal(data, &entries) != nil {
+		return urls
+	}
+	for _, entry := range entries {
+		var track struct {
+			AudioURL string `json:"audio_url"`
+		}
+		if json.Unmarshal(entry, &track) == nil && track.AudioURL != "" {
+			urls = append(urls, track.AudioURL)
+		}
+	}
+	return urls
 }
 
 // place translates one endpoint's word for where a task has got to.

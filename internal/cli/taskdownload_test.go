@@ -426,7 +426,11 @@ func TestTaskDownloadRefusesATaskWithNothingToSave(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			layout, _, _ := saver(t, nil)
+			// Asked again, kie.ai still has no files for it.
+			layout, _, _ := saver(t, map[string]file{
+				"/api/v1/jobs/recordInfo": {body: `{"code":200,"msg":"success","data":{"state":"success",
+					"resultJson":"{\"resultObject\":{}}"}}`},
+			})
 			add(t, layout, "task-1", marketModel, tt.status)
 
 			got := run(t, "task", "download", "task-1")
@@ -437,6 +441,53 @@ func TestTaskDownloadRefusesATaskWithNothingToSave(t *testing.T) {
 				t.Errorf("stderr does not say why there is nothing to save (%q):\n%s", tt.want, got.stderr)
 			}
 		})
+	}
+}
+
+// #85: a success an older build recorded with no files, because it could not
+// read where they were, is collected by naming it. task refresh never returns
+// to a finished task, so nothing else would.
+func TestTaskDownloadAsksAgainAboutASuccessWithNoFiles(t *testing.T) {
+	layout, dir, h := saver(t, map[string]file{
+		"/r/1.mp3": {body: "the first track", mediaType: "audio/mpeg"},
+		"/r/2.mp3": {body: "the second track", mediaType: "audio/mpeg"},
+	})
+	h.files["/api/v1/jobs/recordInfo"] = file{body: `{"code":200,"msg":"success","data":{"state":"success",
+		"resultJson":"{\"data\":[{\"audio_url\":\"` + h.url + `/r/1.mp3\"},{\"audio_url\":\"` + h.url + `/r/2.mp3\"}]}"}}`}
+	add(t, layout, "task-1", "ai-music-api/generate", kie.StatusSucceeded)
+
+	got := run(t, "task", "download", "task-1")
+	if got.code != 0 {
+		t.Fatalf("code = %d, stderr %q", got.code, got.stderr)
+	}
+	assertNoLeak(t, got.stdout+got.stderr)
+	want := []string{filepath.Join(dir, "task-1-1.mp3"), filepath.Join(dir, "task-1-2.mp3")}
+	for i, content := range []string{"the first track", "the second track"} {
+		if read(t, want[i]) != content {
+			t.Errorf("%s does not hold %q", want[i], content)
+		}
+	}
+	task := recorded(t, layout, "task-1")
+	if !slices.Equal(task.SavedPaths, want) {
+		t.Errorf("savedPaths = %v, want %v", task.SavedPaths, want)
+	}
+	if urls := []string{h.url + "/r/1.mp3", h.url + "/r/2.mp3"}; !slices.Equal(task.ResultURLs, urls) {
+		t.Errorf("resultUrls = %v, want %v", task.ResultURLs, urls)
+	}
+}
+
+// A question that could not be answered is reported as that, not as a task
+// that has no files.
+func TestTaskDownloadReportsAFailureToAskAgain(t *testing.T) {
+	layout, _, _ := saver(t, nil)
+	add(t, layout, "task-1", marketModel, kie.StatusSucceeded)
+
+	got := run(t, "task", "download", "task-1")
+	if got.code != 1 {
+		t.Errorf("code = %d, want 1 (stderr %q)", got.code, got.stderr)
+	}
+	if !strings.Contains(got.stderr, "task-1") || strings.Contains(got.stderr, "no files") {
+		t.Errorf("stderr does not report the failed query:\n%s", got.stderr)
 	}
 }
 
