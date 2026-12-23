@@ -153,6 +153,8 @@ edited since, and the ledger says where each one went.
 produced something no path has been recorded for. A success with nothing behind
 it is not one of them: the lyrics endpoints answer with the words themselves, so
 such a task has no file to save and would otherwise sit in the listing for ever.
+Naming such a task to `task download` asks kie.ai about it once more first, so a
+result an older build could not read is still collected.
 
 Results are fetched with a plain unauthenticated GET, which is all the hosts
 serving them ask for; the API key is never sent to them. kie.ai will re-issue a

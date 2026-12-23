@@ -115,6 +115,29 @@ func TestQueryTaskReadsTheAnswersItSupports(t *testing.T) {
 			want: kie.TaskState{Status: kie.StatusSucceeded, ResultURLs: []string{}},
 		},
 		{
+			// The shape a real ai-music-api/generate task answered with
+			// on 2026-12-24 (#85), cut down to the fields that matter.
+			name: "a Suno task whose tracks are in data",
+			path: marketQueryPath,
+			data: `{"state":"success","resultJson":"{\"code\":200,\"data\":[` +
+				`{\"audio_url\":\"https://example.com/1.mp3\",\"stream_audio_url\":\"https://example.com/s1\",\"image_url\":\"https://example.com/1.jpeg\",\"duration\":14.8},` +
+				`{\"audio_url\":\"https://example.com/2.mp3\",\"stream_audio_url\":\"https://example.com/s2\",\"image_url\":\"https://example.com/2.jpeg\",\"duration\":19.04}],` +
+				`\"msg\":\"success\"}"}`,
+			want: kie.TaskState{Status: kie.StatusSucceeded, ResultURLs: []string{"https://example.com/1.mp3", "https://example.com/2.mp3"}},
+		},
+		{
+			name: "a result whose data lists no tracks",
+			path: marketQueryPath,
+			data: `{"state":"success","resultJson":"{\"data\":[{\"text\":\"[Verse]\"},\"text\"]}"}`,
+			want: kie.TaskState{Status: kie.StatusSucceeded, ResultURLs: []string{}},
+		},
+		{
+			name: "a result whose data is not a list",
+			path: marketQueryPath,
+			data: `{"state":"success","resultJson":"{\"data\":{\"text\":\"[Verse]\"}}"}`,
+			want: kie.TaskState{Status: kie.StatusSucceeded, ResultURLs: []string{}},
+		},
+		{
 			name: "a Market task that is queued",
 			path: marketQueryPath,
 			data: `{"state":"queuing","resultJson":""}`,

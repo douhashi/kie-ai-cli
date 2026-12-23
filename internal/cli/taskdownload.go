@@ -78,6 +78,14 @@ func runTaskDownload(e *env, args []string, unsaved bool, dir string) error {
 		fmt.Fprintf(e.stderr, "%s: there is nothing left to save\n", name)
 	}
 
+	// Only a task that was named can be in this state: --unsaved lists the
+	// ones that have produced something.
+	if named && producedNothing(tasks[0]) {
+		if tasks[0], err = askAgain(ctx, e, client, l, tasks[0]); err != nil {
+			return fmt.Errorf("%s: %w", tasks[0].TaskID, err)
+		}
+	}
+
 	saved := make([]savedTask, 0, len(tasks))
 	var problems []error
 	for _, task := range tasks {
@@ -108,6 +116,26 @@ func toSave(ctx context.Context, l *ledger.Ledger, args []string, unsaved bool) 
 		return nil, err
 	}
 	return []ledger.Task{task}, nil
+}
+
+// producedNothing reports whether the ledger holds a success with no files
+// behind it.
+func producedNothing(task ledger.Task) bool {
+	return task.Status == kie.StatusSucceeded && len(task.ResultURLs) == 0 && len(task.SavedPaths) == 0
+}
+
+// askAgain queries kie.ai about one task and records what it says.
+//
+// A success recorded with no files may only mean that the build which recorded
+// it could not read where they were (#85), and task refresh does not go back
+// to a finished task. Somebody asking for the files by name is worth one more
+// question.
+func askAgain(ctx context.Context, e *env, client *kie.Client, l *ledger.Ledger, task ledger.Task) (ledger.Task, error) {
+	c, err := loadCatalog(e)
+	if err != nil {
+		return task, err
+	}
+	return record(ctx, l, task, ask(ctx, client, c, task))
 }
 
 // destination is the directory to save into, as an absolute path, made if it
