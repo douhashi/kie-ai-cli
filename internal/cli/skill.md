@@ -83,9 +83,32 @@ said, not that it was free; `0` is a task kie.ai did not charge for.
 `estimatedUsd` is that figure times the rate in `config show` -- an estimate,
 not a charge kie.ai reported -- and `null` wherever `creditsConsumed` is.
 
-**Do not sit in a polling loop.** Generation takes minutes, and sleeping in a
-shell spends the user's time and your context on nothing. Refresh once, tell the
-user the task ID and what it says, and stop there. Refresh again when they ask.
+**Never wait in the foreground.** Generation takes minutes, and a shell that
+sleeps blocks the user and spends your context on nothing. Tell the user the task
+ID as soon as you have it, then:
+
+- **If you can run a command in the background and be told when it exits**, and
+  the user wants the result rather than only the submission, start this one wait
+  and get on with other work or end your turn:
+
+  ```sh
+  ids='<task-id>|<task-id>'    # one wait covers every task you are after
+  for i in $(seq 30); do       # every 30 seconds, for 15 minutes
+    sleep 30
+    {{.Program}} task refresh >/dev/null
+    rows=$({{.Program}} task list) || exit 1
+    printf '%s\n' "$rows" | grep -Eq "^($ids) +(submitted|running) " || exit 0
+  done
+  exit 1
+  ```
+
+  Do not check on it in the meantime. When it exits with 0 the tasks have
+  finished, which includes having failed: read `task list --json`, collect what
+  succeeded (step 4) and report the rest with its `error`. When it exits with 1
+  it gave up or could not read the ledger: report the task ID and where things
+  stand, and do not start another wait unless asked.
+- **Otherwise**, refresh once, tell the user what it says, and stop there.
+  Refresh again when they ask.
 
 ## 4. Collect
 
